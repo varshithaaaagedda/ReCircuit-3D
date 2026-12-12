@@ -1,6 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, {
+  forwardRef,
+  useCallback,
+  useImperativeHandle,
+  useState,
+} from "react";
 import {
   ExternalLink,
   Loader2,
@@ -13,56 +18,74 @@ import {
 } from "lucide-react";
 import type { PlacesLookupResponse } from "@/types/salvage";
 
+export interface PlacesLocatorHandle {
+  searchCity: (cityName: string) => void;
+}
+
 interface PlacesLocatorPanelProps {
   apiKey: string;
   boardSummary?: string;
 }
 
-export default function PlacesLocatorPanel({
-  apiKey,
-  boardSummary,
-}: PlacesLocatorPanelProps) {
+const PlacesLocatorPanel = forwardRef<
+  PlacesLocatorHandle,
+  PlacesLocatorPanelProps
+>(function PlacesLocatorPanel({ apiKey, boardSummary }, ref) {
   const [city, setCity] = useState("San Francisco, CA");
   const [loading, setLoading] = useState(false);
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const [result, setResult] = useState<PlacesLookupResponse | null>(null);
 
-  const runSearch = async (payload: {
-    city?: string;
-    latitude?: number;
-    longitude?: number;
-  }) => {
-    setLoading(true);
-    setGeoStatus(null);
-    try {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (apiKey) {
-        headers["x-gemini-api-key"] = apiKey;
-      }
+  const runSearch = useCallback(
+    async (payload: {
+      city?: string;
+      latitude?: number;
+      longitude?: number;
+    }) => {
+      setLoading(true);
+      setGeoStatus(null);
+      try {
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
+        if (apiKey) {
+          headers["x-gemini-api-key"] = apiKey;
+        }
 
-      const res = await fetch("/api/places", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          ...payload,
-          boardSummary,
-        }),
-      });
-      const data = (await res.json()) as PlacesLookupResponse;
-      setResult(data);
-    } catch {
-      setGeoStatus("Network error while looking up drop-off locations.");
-    } finally {
-      setLoading(false);
-    }
-  };
+        const res = await fetch("/api/places", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            ...payload,
+            boardSummary,
+          }),
+        });
+        const data = (await res.json()) as PlacesLookupResponse;
+        setResult(data);
+      } catch {
+        setGeoStatus("Network error while looking up drop-off locations.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [apiKey, boardSummary]
+  );
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      searchCity: (cityName: string) => {
+        setCity(cityName);
+        void runSearch({ city: cityName });
+      },
+    }),
+    [runSearch]
+  );
 
   const handleCitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!city.trim()) return;
-    runSearch({ city: city.trim() });
+    void runSearch({ city: city.trim() });
   };
 
   const handleUseGeolocation = () => {
@@ -70,7 +93,7 @@ export default function PlacesLocatorPanel({
       setGeoStatus(
         "Geolocation unsupported in this browser; searching by city instead."
       );
-      runSearch({ city: city.trim() || "San Francisco, CA" });
+      void runSearch({ city: city.trim() || "San Francisco, CA" });
       return;
     }
 
@@ -79,7 +102,7 @@ export default function PlacesLocatorPanel({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setGeoStatus(null);
-        runSearch({
+        void runSearch({
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
         });
@@ -88,7 +111,7 @@ export default function PlacesLocatorPanel({
         setGeoStatus(
           "Location permission declined; falling back to city search."
         );
-        runSearch({ city: city.trim() || "San Francisco, CA" });
+        void runSearch({ city: city.trim() || "San Francisco, CA" });
       },
       { timeout: 6000 }
     );
@@ -220,4 +243,6 @@ export default function PlacesLocatorPanel({
       )}
     </div>
   );
-}
+});
+
+export default PlacesLocatorPanel;

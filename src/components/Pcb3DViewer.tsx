@@ -26,6 +26,11 @@ interface Pcb3DViewerProps {
   onOpenLocator: () => void;
   cameraResetNonce: number;
   isAnalyzing: boolean;
+  explodeHeight?: number;
+  onExplodeHeightChange?: (value: number) => void;
+  xrayMode?: boolean;
+  onXrayModeChange?: (value: boolean) => void;
+  autoRotate?: boolean;
 }
 
 const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 5.2, 5.8);
@@ -898,12 +903,14 @@ function CameraRig({
   boardAspect,
   explodeHeight,
   resetNonce,
+  autoRotate,
 }: {
   selectedComponent: SalvageComponent | null;
   selectedIndex: number | null;
   boardAspect: number;
   explodeHeight: number;
   resetNonce: number;
+  autoRotate: boolean;
 }) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
@@ -953,6 +960,8 @@ function CameraRig({
       makeDefault
       enableDamping
       dampingFactor={0.07}
+      autoRotate={autoRotate}
+      autoRotateSpeed={1.6}
       minDistance={1.6}
       maxDistance={12}
       maxPolarAngle={Math.PI / 2 - 0.08}
@@ -974,10 +983,27 @@ export default function Pcb3DViewer({
   onOpenLocator,
   cameraResetNonce,
   isAnalyzing,
+  explodeHeight: controlledExplode,
+  onExplodeHeightChange,
+  xrayMode: controlledXray,
+  onXrayModeChange,
+  autoRotate = false,
 }: Pcb3DViewerProps) {
   const [boardAspect, setBoardAspect] = useState<number>(4 / 3);
-  const [explodeHeight, setExplodeHeight] = useState<number>(0);
-  const [xrayMode, setXrayMode] = useState<boolean>(false);
+  const [internalExplode, setInternalExplode] = useState<number>(0);
+  const [internalXray, setInternalXray] = useState<boolean>(false);
+
+  const explodeHeight = controlledExplode ?? internalExplode;
+  const setExplodeHeight = onExplodeHeightChange ?? setInternalExplode;
+  const xrayMode = controlledXray ?? internalXray;
+  const setXrayMode = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved = typeof next === "function" ? next(xrayMode) : next;
+    if (onXrayModeChange) {
+      onXrayModeChange(resolved);
+    } else {
+      setInternalXray(resolved);
+    }
+  };
 
   const selectedComponent =
     selectedIndex !== null && components[selectedIndex]
@@ -1092,6 +1118,7 @@ export default function Pcb3DViewer({
           boardAspect={boardAspect}
           explodeHeight={explodeHeight}
           resetNonce={cameraResetNonce}
+          autoRotate={autoRotate}
         />
       </Canvas>
 

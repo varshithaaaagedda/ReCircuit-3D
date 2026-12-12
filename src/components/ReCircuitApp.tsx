@@ -28,6 +28,7 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  Play,
   QrCode,
   RotateCcw,
   ScanLine,
@@ -53,8 +54,13 @@ import type {
   SessionImpactStats,
 } from "@/types/salvage";
 import ApiKeyModal from "./ApiKeyModal";
+import DemoTourOverlay, {
+  type DemoTourTimelineCallbacks,
+} from "./DemoTourOverlay";
 import Pcb2DXrayOverlay from "./Pcb2DXrayOverlay";
-import PlacesLocatorPanel from "./PlacesLocatorPanel";
+import PlacesLocatorPanel, {
+  type PlacesLocatorHandle,
+} from "./PlacesLocatorPanel";
 import QrStickerModal from "./QrStickerModal";
 import SalvageBinDrawer from "./SalvageBinDrawer";
 
@@ -166,6 +172,14 @@ export default function ReCircuitApp() {
   const [apiKeyModalOpen, setApiKeyModalOpen] = useState(false);
   const [binDrawerOpen, setBinDrawerOpen] = useState(false);
   const [qrModalItem, setQrModalItem] = useState<SalvageBinItem | null>(null);
+
+  const [explodeHeight, setExplodeHeight] = useState<number>(0);
+  const [xrayMode, setXrayMode] = useState<boolean>(false);
+  const [demoTourActive, setDemoTourActive] = useState<boolean>(false);
+  const [demoTourRunId, setDemoTourRunId] = useState<number>(0);
+  const [demoAutoRotate, setDemoAutoRotate] = useState<boolean>(false);
+
+  const locatorRef = useRef<PlacesLocatorHandle | null>(null);
 
   const impactJson = useSyncExternalStore(
     subscribeStorage,
@@ -302,83 +316,90 @@ export default function ReCircuitApp() {
     }
   };
 
-  const handleSelectSample = async (preset: SampleBoardPreset) => {
-    setErrorBanner(null);
-    setNoticeBanner(null);
-    setIsAnalyzing(true);
-    setActiveSampleId(preset.id);
-    setActiveBoardTitle(preset.title);
-    setActiveImageUrl(preset.imagePath);
-    setSelectedIndex(null);
-    setHoveredIndex(null);
-    setCategoryFilter("all");
-    setInspectorTab("components");
-    setCameraResetNonce((n) => n + 1);
+  const handleSelectSample = useCallback(
+    async (preset: SampleBoardPreset, forceInstant = false) => {
+      setErrorBanner(null);
+      setNoticeBanner(null);
+      setIsAnalyzing(true);
+      setActiveSampleId(preset.id);
+      setActiveBoardTitle(preset.title);
+      setActiveImageUrl(preset.imagePath);
+      setSelectedIndex(null);
+      setHoveredIndex(null);
+      setCategoryFilter("all");
+      setInspectorTab("components");
+      setCameraResetNonce((n) => n + 1);
 
-    if (objectUrlRef.current) {
-      URL.revokeObjectURL(objectUrlRef.current);
-      objectUrlRef.current = null;
-    }
-
-    try {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (userApiKey) {
-        headers["x-gemini-api-key"] = userApiKey;
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
       }
 
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          sampleId: preset.id,
-          forceLive: preferLiveOnSamples,
-        }),
-      });
+      try {
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
+        if (userApiKey) {
+          headers["x-gemini-api-key"] = userApiKey;
+        }
 
-      const data = (await res.json()) as SalvageAnalysis & {
-        fallbackReason?: string;
-        message?: string;
-      };
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            sampleId: preset.id,
+            forceLive: forceInstant ? false : preferLiveOnSamples,
+          }),
+        });
 
-      if (!res.ok) {
-        throw new Error(data.message || "Sample analysis failed.");
-      }
+        const data = (await res.json()) as SalvageAnalysis & {
+          fallbackReason?: string;
+          message?: string;
+        };
 
-      setAnalysis(data);
-      recordImpact(data);
-      if (data.fallbackReason) {
-        setNoticeBanner(data.fallbackReason);
-      }
-      if (typeof window !== "undefined" && window.innerWidth < 1024) {
-        setLeftOpenOverride(false);
-        setRightOpenOverride(false);
-        showToast(
-          "success",
-          `${preset.title} loaded`,
-          `${data.components.length} 3D pedestals mapped. Tap Inspector for details.`
+        if (!res.ok) {
+          throw new Error(data.message || "Sample analysis failed.");
+        }
+
+        setAnalysis(data);
+        recordImpact(data);
+        if (data.fallbackReason) {
+          setNoticeBanner(data.fallbackReason);
+        }
+        if (
+          !forceInstant &&
+          typeof window !== "undefined" &&
+          window.innerWidth < 1024
+        ) {
+          setLeftOpenOverride(false);
+          setRightOpenOverride(false);
+          showToast(
+            "success",
+            `${preset.title} loaded`,
+            `${data.components.length} 3D pedestals mapped. Tap Inspector for details.`
+          );
+        } else {
+          setRightOpenOverride(true);
+        }
+      } catch (err) {
+        setAnalysis(preset.fallbackAnalysis);
+        recordImpact(preset.fallbackAnalysis);
+        setNoticeBanner(
+          err instanceof Error
+            ? `${err.message} Loaded offline sample telemetry.`
+            : "Loaded offline sample telemetry."
         );
-      } else {
-        setRightOpenOverride(true);
+        showToast(
+          "info",
+          "Loaded offline sample telemetry",
+          "All 3D pedestals and teardown steps remain available."
+        );
+      } finally {
+        setIsAnalyzing(false);
       }
-    } catch (err) {
-      setAnalysis(preset.fallbackAnalysis);
-      recordImpact(preset.fallbackAnalysis);
-      setNoticeBanner(
-        err instanceof Error
-          ? `${err.message} Loaded offline sample telemetry.`
-          : "Loaded offline sample telemetry."
-      );
-      showToast(
-        "info",
-        "Loaded offline sample telemetry",
-        "All 3D pedestals and teardown steps remain available."
-      );
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
+    },
+    [preferLiveOnSamples, recordImpact, showToast, userApiKey]
+  );
 
   const handleFileUpload = async (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -480,7 +501,7 @@ export default function ReCircuitApp() {
     }
   };
 
-  const handleReturnToHero = () => {
+  const handleReturnToHero = useCallback(() => {
     setActiveImageUrl(null);
     setActiveSampleId(null);
     setActiveBoardTitle("Reference PCB Twin");
@@ -490,7 +511,7 @@ export default function ReCircuitApp() {
     setErrorBanner(null);
     setNoticeBanner(null);
     setCameraResetNonce((n) => n + 1);
-  };
+  }, []);
 
   const handleExportCsv = () => {
     if (!analysis) return;
@@ -610,6 +631,113 @@ export default function ReCircuitApp() {
     }
   };
 
+  const handleStartDemoTour = () => {
+    setApiKeyModalOpen(false);
+    setBinDrawerOpen(false);
+    setQrModalItem(null);
+    setToast(null);
+    setDemoTourRunId((id) => id + 1);
+    setDemoTourActive(true);
+  };
+
+  const tourCallbacks = useMemo<DemoTourTimelineCallbacks>(
+    () => ({
+      onScene1Hero: () => {
+        setViewMode("3d");
+        setQrModalItem(null);
+        setBinDrawerOpen(false);
+        setExplodeHeight(0);
+        setXrayMode(false);
+        setDemoAutoRotate(true);
+        setHeroTab("guide");
+        handleReturnToHero();
+        if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+          setLeftOpenOverride(true);
+          setRightOpenOverride(true);
+        } else {
+          setLeftOpenOverride(false);
+          setRightOpenOverride(false);
+        }
+      },
+      onScene2RouterBoard: () => {
+        setDemoAutoRotate(false);
+        setViewMode("3d");
+        void handleSelectSample(SAMPLE_BOARDS[0], true);
+      },
+      onScene2FocusPedestal: (idx) => {
+        setInspectorTab("components");
+        setCategoryFilter("all");
+        setSelectedIndex(idx);
+      },
+      onScene3ResetAndPrepare: () => {
+        setSelectedIndex(null);
+        setCameraResetNonce((n) => n + 1);
+      },
+      onScene3ExplodeHeight: (height) => {
+        setExplodeHeight(height);
+      },
+      onScene3XrayOn: () => {
+        setXrayMode(true);
+      },
+      onScene4HazardInspect: () => {
+        setXrayMode(false);
+        setExplodeHeight(0);
+        setInspectorTab("components");
+        setCategoryFilter("all");
+        setRightOpenOverride(true);
+        setSelectedIndex(0);
+      },
+      onScene4TeardownSteps: () => {
+        setInspectorTab("teardown");
+      },
+      onScene5SaveAndOpenQr: () => {
+        setInspectorTab("components");
+        setSelectedIndex(1);
+        const routerPreset = SAMPLE_BOARDS[0];
+        const reusablePart = routerPreset.fallbackAnalysis.components[1];
+        const newItem: SalvageBinItem = {
+          binId: `BIN-DEMO-${Date.now().toString(36).toUpperCase()}`,
+          name: reusablePart.name,
+          category: reusablePart.category,
+          sourceBoard: routerPreset.title,
+          conditionNote: reusablePart.conditionNote,
+          reusePotential: reusablePart.reusePotential,
+          safetyWarning: reusablePart.safetyWarning,
+          box_2d: reusablePart.box_2d,
+          savedAt: new Date().toISOString(),
+        };
+        const alreadySaved = salvageBinItems.find(
+          (i) =>
+            i.name === reusablePart.name &&
+            i.sourceBoard === routerPreset.title
+        );
+        if (!alreadySaved) {
+          persistSalvageBin([newItem, ...salvageBinItems]);
+          setQrModalItem(newItem);
+        } else {
+          setQrModalItem(alreadySaved);
+        }
+      },
+      onScene6LocatorAndImpact: () => {
+        setQrModalItem(null);
+        setSelectedIndex(null);
+        setExplodeHeight(0);
+        setXrayMode(false);
+        setCameraResetNonce((n) => n + 1);
+        setLeftOpenOverride(true);
+        setRightOpenOverride(true);
+        setInspectorTab("locator");
+        window.setTimeout(() => {
+          locatorRef.current?.searchCity("San Francisco, CA");
+        }, 160);
+      },
+      onTourComplete: () => {
+        setDemoAutoRotate(false);
+      },
+    }),
+    [handleReturnToHero, handleSelectSample, persistSalvageBin, salvageBinItems]
+  );
+
   const categoryCounts = useMemo(() => {
     const counts = { reusable: 0, hazardous: 0, recyclable_metal: 0 };
     if (!analysis) return counts;
@@ -657,6 +785,11 @@ export default function ReCircuitApp() {
             onOpenLocator={handleOpenLocator}
             cameraResetNonce={cameraResetNonce}
             isAnalyzing={isAnalyzing}
+            explodeHeight={explodeHeight}
+            onExplodeHeightChange={setExplodeHeight}
+            xrayMode={xrayMode}
+            onXrayModeChange={setXrayMode}
+            autoRotate={demoAutoRotate}
           />
         ) : (
           <Pcb2DXrayOverlay
@@ -713,6 +846,28 @@ export default function ReCircuitApp() {
 
         {/* Right: Subtle icon/text actions */}
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (demoTourActive) {
+                setDemoAutoRotate(false);
+                setDemoTourActive(false);
+              } else {
+                handleStartDemoTour();
+              }
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+              demoTourActive
+                ? "border-red-500/40 bg-red-500/15 text-red-200 hover:bg-red-500/25"
+                : "border-emerald-500/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
+            }`}
+          >
+            <Play className="h-3 w-3 fill-current" />
+            <span className="hidden md:inline">
+              {demoTourActive ? "Stop Demo" : "Play Demo Tour"}
+            </span>
+          </button>
+
           {activeImageUrl && (
             <button
               type="button"
@@ -1191,7 +1346,7 @@ export default function ReCircuitApp() {
                       </div>
                     </>
                   ) : (
-                    <PlacesLocatorPanel apiKey={userApiKey} />
+                    <PlacesLocatorPanel ref={locatorRef} apiKey={userApiKey} />
                   )}
                 </div>
               </div>
@@ -1457,6 +1612,7 @@ export default function ReCircuitApp() {
 
                   {inspectorTab === "locator" && (
                     <PlacesLocatorPanel
+                      ref={locatorRef}
                       apiKey={userApiKey}
                       boardSummary={analysis.deviceSummary}
                     />
@@ -1526,6 +1682,16 @@ export default function ReCircuitApp() {
       <QrStickerModal
         item={qrModalItem}
         onClose={() => setQrModalItem(null)}
+      />
+
+      <DemoTourOverlay
+        key={demoTourRunId}
+        isActive={demoTourActive}
+        onStop={() => {
+          setDemoAutoRotate(false);
+          setDemoTourActive(false);
+        }}
+        callbacks={tourCallbacks}
       />
     </div>
   );
