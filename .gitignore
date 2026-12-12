@@ -34,6 +34,16 @@ yarn-error.log*
 .env*
 !.env.example
 
+# python virtualenvs & large demo video/archive binaries (host videos via GitHub Releases)
+.venv/
+venv/
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.avi
+*.zip
+
 # vercel
 .vercel
 
