@@ -1,135 +1,105 @@
 <div align="center">
 
+<!-- Optional: Drop a crisp 16:9 screenshot of your 3D PCB view at docs/hero-preview.png and uncomment the line below -->
+<!-- <img src="docs/hero-preview.png" alt="ReCircuit 3D Interactive Hardware Triage" width="100%" /> -->
+
 # ⚡ ReCircuit 3D
+### AI-Powered 3D X-Ray & E-Waste Salvage Triage for Broken Electronics
 
-**AI-powered 3D X-ray triage for broken electronics. Inspect circuit boards in 3D, recover reusable components, flag toxic hazards, and locate nearby e-waste drop-offs.**
+Turn any smartphone photo of a damaged circuit board into an interactive **3D Digital Twin**—identify reusable silicon, isolate toxic hazards before teardown, generate printable QR lab tags, and locate certified local e-waste drop-offs.
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-recircuit--silk.vercel.app-10B981?style=for-the-badge)](https://recircuit-silk.vercel.app/)
-[![Demo Video](https://img.shields.io/badge/Demo_Video-GitHub_Release_MP4-38BDF8?style=for-the-badge&logo=github)](https://github.com/varshithaaaagedda/ReCircuit-3D/releases/tag/v1.0.0)
-[![Hackathon](https://img.shields.io/badge/Arbiter_Hacks_V1-Rethinking_Waste-0EA5E9?style=for-the-badge)](https://recircuit-silk.vercel.app/)
+[![Live App](https://img.shields.io/badge/Live_Deployment-recircuit--silk.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://recircuit-silk.vercel.app/)
+[![GitHub Repo](https://img.shields.io/badge/Source-varshithaaaagedda%2FReCircuit--3D-0F172A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/varshithaaaagedda/ReCircuit-3D)
+[![Track](https://img.shields.io/badge/Arbiter_Hacks_V1-Rethinking_Waste-38BDF8?style=for-the-badge)](https://recircuit-silk.vercel.app/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
-[Live App](https://recircuit-silk.vercel.app/) · [Demo Video](#-demo-video) · [Rubric & Problem Mapping](#-problem-statement--rubric-mapping) · [Quick Start](#-quick-start) · [How It Works](#-how-it-works--logic) · [Waste Impact](#-waste-reduction-impact) · [Architecture](#-architecture)
+[**Launch Live App ↗**](https://recircuit-silk.vercel.app/) · [**How It Works**](#-how-it-works) · [**Quick Start**](#-quick-start) · [**3D Inspection Suite**](#-3d-inspection-suite) · [**System Architecture**](#-system-architecture) · [**Waste Impact**](#-waste-reduction-impact)
 
 </div>
 
 ---
 
-## 🎯 Problem Statement & Rubric Mapping
+## 🎯 The Problem & Why ReCircuit 3D Exists
 
-**Chosen Vertical:** Circular Electronics, Hardware Repair & E-Waste Salvage Triage (*Arbiter Hacks V1 — Theme Track: Rethinking Waste*)
+Every year, tens of millions of metric tons of consumer electronics are discarded globally—yet **functional microcontrollers, voltage regulators, sensors, and gold-plated connectors** are routinely landfilled inside broken routers, adapters, and appliances. At the same time, untrained disassembly exposes students and repairers to **swollen lithium cells, vented high-voltage capacitors, and corrosive electrolyte residue**.
 
-Every year, over **62 million metric tons** of e-waste are generated worldwide while under a quarter is formally recycled. Functional microcontrollers, SPI flash memory, RF connectors, and copper inductors are routinely shredded alongside lethal 400V bulk capacitors and leaking lithium cells because makers, students, and repair cafés lack fast visual component triage.
+**ReCircuit 3D** bridges the gap between *"is this junk?"* and *"what can I safely save?"* by projecting AI component detections onto an interactive 3D circuit board stage:
 
-| Hackathon Rubric Dimension | ReCircuit 3D Implementation |
-| :--- | :--- |
-| **Theme Alignment (*Rethinking Waste*)** | Turns discarded PCBs into interactive 3D salvage twins with **Grams Diverted**, **Reusable Parts Saved**, and **Toxic Hazards Isolated** session metrics. |
-| **AI Reasoning & Structured Guardrails** | Uses `gemini-3.8-flash` OpenAPI `responseSchema` (`src/app/api/analyze/route.ts`) + bounding-box clamping (`normalizeBox2d`) + 401/429 rate-limit guardrails. |
-| **Deterministic Judge Reliability** | All 3 built-in sample boards (`public/samples/*.jpg`) + `/api/places` ship with calibrated offline fallback telemetry verified by `npm test` (`tests/salvage.test.mjs`). |
-| **Interactive 3D UX & Accessibility** | Full-viewport Three.js stage (`ssr: false`), **Exploded View** slider, **X-Ray** wireframe toggle, **2D X-Ray Overlay**, keyboard-accessible drawers, and a **75s Guided Auto-Demo Tour** with Web Speech narration. |
-| **Actionable Circular Routing** | Combines per-part **Save to Salvage Bin**, downloadable **PNG QR bag stickers**, **CSV salvage manifests**, and **Google Maps Grounding** drop-off/repair lookup. |
+| Triage Layer | Visual Cue | What It Flags | Actionable Output |
+| :--- | :---: | :--- | :--- |
+| **Reusable Components** | 🟢 **Emerald Pedestal** | Wi-Fi/MCU SoCs, SPI Flash, DC-DC converters, connectors, sensors | Salvage value, reuse potential, DIY project matches, QR lab tag |
+| **High-Risk Hazards** | 🔴 **Crimson Pedestal** | Vented/bulging capacitors, 400V bulk caps, swollen Li-ion cells | PPE warnings, discharge/ventilation steps, certified disposal routing |
+| **Recoverable Metals** | 🟡 **Amber Pedestal** | Stamped RF shielding cans, copper inductors, heatsinks | Metal recovery weight and local recycling drop-off options |
 
 ---
 
-## 🎬 Demo Video
+## 🔍 How It Works
 
-- **GitHub Release Video (MP4 Asset):** [`recircuit-3d-demo.mp4` (Release `v1.0.0`)](https://github.com/varshithaaaagedda/ReCircuit-3D/releases/download/v1.0.0/recircuit-3d-demo.mp4) *(upload via GitHub Releases to keep repository size under `10 MB`)*
-- **Live Interactive App:** [https://recircuit-silk.vercel.app/](https://recircuit-silk.vercel.app/)
-- **External Walkthrough / Explainer:** [YouTube / Loom Walkthrough Placeholder (`v1.0.0`)](https://github.com/varshithaaaagedda/ReCircuit-3D/releases/tag/v1.0.0)
-- **Built-In Hands-Free Tour:** Click **`Play Demo Tour`** in the top bar of the live app to run an automated **75-second, 6-scene choreographed tour** (Hero 3D Twin → Router Pedestals → Exploded Y & X-Ray → Hazard Teardown → QR Tag → Maps Locator) with optional browser Web Speech API voiceover.
+1. **Upload or Select a Reference PCB:** Choose one of the 3 pre-calibrated sample boards on cold load or upload a top-down photo (`.jpg`, `.png`, `.webp`) of any damaged circuit board.
+2. **Structured Multimodal Triage (`/api/analyze`):** Calls `gemini-3.8-flash` via `@google/genai` with a strict OpenAPI `responseSchema` returning `deviceSummary`, `estimatedDivertedGrams`, `components[]`, `diyProjectIdeas[]`, and `safeTeardownSteps[]`.
+3. **Coordinate Clamping & 3D Projection:** `normalizeBox2d` clamps every `[ymin, xmin, ymax, xmax]` region to `0..1000` and extrudes color-coded 3D bounding pedestals directly over the mapped board texture in React Three Fiber.
+4. **Salvage & Circular Routing:** Save reusable parts to the persistent **Salvage Bin**, print downloadable **QR Salvage Tags** (`qrcode.react`), export `.csv` manifests, or query nearby repair shops and certified e-waste centers via `/api/places`.
 
 ---
 
 ## 🚀 Quick Start
 
-| ⚡ 1-Click Judge Demo (No API Key Required) | 📸 Custom PCB Scan (Live Gemini Vision) |
+Experience **[ReCircuit 3D](https://recircuit-silk.vercel.app/)** immediately in your browser—no hardware or local setup required:
+
+| ⚡ 1-Click Judge Demo *(No API Key Needed)* | 📸 Live Custom PCB Scan *(Gemini Vision)* |
 | :--- | :--- |
-| Evaluate the entire 3D triage workflow immediately using pre-calibrated boards: | Upload a photo of any damaged circuit board, router, or power supply: |
-| 1. Open **[recircuit-silk.vercel.app](https://recircuit-silk.vercel.app/)**. | 1. Click **API Key** in the top bar and paste a Google AI Studio key *(stored only in browser `localStorage`)*. |
-| 2. Select any board under **Sample Boards** (*Wi-Fi Router* · `142g`, *Laptop PSU* · `196g`, or *Microcontroller Module* · `58g`). | 2. Drag & drop a PCB photo (`.jpg`, `.png`, `.webp`) into **Triage Input**. |
-| 3. Orbit the 3D board, drag **Exploded View**, toggle **X-Ray**, print **QR** tags, or search **Find Repair / Drop-Off**. | 3. Inspect newly extruded **3D pedestals**, safety alerts, DIY build ideas, and export a CSV manifest. |
+| Pre-calibrated telemetry lets you test every 3D feature on cold load. | Scan any real damaged board, charger, or development module. |
+| 1. Open **[recircuit-silk.vercel.app](https://recircuit-silk.vercel.app/)**. | 1. Click **API Key** in the top header and enter a Google AI Studio key *(saved only in browser `localStorage`)*. |
+| 2. Choose one of the 3 **Sample Boards** in the left rail. | 2. Drag & drop a top-down PCB photo (`.jpg`, `.png`, `.webp`). |
+| 3. Orbit in 3D, slide **Exploded View**, toggle **X-Ray**, generate **QR Tags**, or search local drop-offs. | 3. Inspect newly extruded 3D bounding pedestals, teardown steps, and export a CSV salvage manifest. |
+
+### Pre-Calibrated Reference Boards Included
+
+| Sample Preset | Hardware Profile | Detected Zones | Estimated Diverted Mass |
+| :--- | :--- | :---: | :---: |
+| **Damaged Wi-Fi Router Board** | Dual-band 802.11ac mainboard with vented electrolytic bank & RF shield | `8 zones` | `142g` |
+| **Laptop Power Supply PCB** | AC-DC flyback converter with 400V primary capacitor & ferrite transformer | `8 zones` | `196g` |
+| **Microcontroller & Sensor Module** | ARM/AVR breakout PCB with voltage regulator & corroded coin-cell holder | `8 zones` | `58g` |
 
 ### Run & Test Locally
 
 ```bash
-# 1. Clone the repository (main branch only, < 10 MB)
 git clone https://github.com/varshithaaaagedda/ReCircuit-3D.git
 cd ReCircuit-3D
-
-# 2. Install dependencies
 npm install
-
-# 3. Optional: enable live Gemini Vision & Maps grounding on the server
-cp .env.example .env.local
-# Add GEMINI_API_KEY=your_key_here inside .env.local
-
-# 4. Run deterministic unit tests, typecheck, lint, and production build
-npm test
-npx tsc --noEmit
-npm run lint
-npm run build
-
-# 5. Start locally
-npm run dev
+cp .env.example .env.local   # Optional: set GEMINI_API_KEY= for live server-side Vision/Maps
+npm test                     # Deterministic unit tests (node --test tests/salvage.test.mjs)
+npm run build && npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
-## 🧠 How It Works & Logic
+## 🎛️ 3D Inspection Suite
 
-1. **Multimodal Vision & Coordinate Extraction (`/api/analyze`)**: Sends top-down board imagery to `gemini-3.8-flash` with `responseMimeType: "application/json"` and a strict `responseSchema` returning `deviceSummary`, `estimatedDivertedGrams`, `components[]` (`name`, `category`, `box_2d`, `conditionNote`, `reusePotential`, `safetyWarning`), `diyProjectIdeas[]`, and `safeTeardownSteps[]`.
-2. **Coordinate Clamping & 3D Spatial Projection (`Pcb3DViewer.tsx`)**: Normalizes `box_2d` `[ymin, xmin, ymax, xmax]` in `0..1000` space via `normalizeBox2d`, maps the PCB image onto a Three.js substrate (`emissiveMap` + studio lighting), and extrudes color-coded 3D pedestals (**Emerald `#10B981`** Reusable, **Crimson `#EF4444`** Hazardous, **Amber `#F59E0B`** Metal/Copper).
-3. **3D Inspection Modes**:
-   - **Hero Procedural Twin:** Interactive Three.js motherboard with gold edge connectors, QFP microcontroller, capacitors, heatsink, and animated trace pulses.
-   - **Exploded View (`0.0x`–`2.2x`):** Separates detected pedestals along `+Y` with vertical CAD leader tethers.
-   - **X-Ray Toggle & 2D X-Ray Overlay:** Switches the board material to translucent cyan wireframe (`Pcb3DViewer.tsx`) or synchronized 2D normalized bounding boxes (`Pcb2DXrayOverlay.tsx`).
-4. **Circular Inventory & Local Routing (`/api/places`, `SalvageBinDrawer.tsx`, `QrStickerModal.tsx`)**: Saves parts into `localStorage`, generates downloadable PNG QR labels (`qrcode.react`) and RFC-4180 CSV manifests, and queries nearby repair shops / certified e-waste centers via `gemini-3.8-flash` Grounding with Google Maps (with GPS geolocation and offline fallback).
-
-### Assumptions & Scope
-
-- **Mass Estimates:** Gram diversion estimates (`142g`, `196g`, `58g` for samples; model-estimated for custom uploads) represent approximate assembly mass for triage tracking rather than calibrated laboratory scale measurements.
-- **2D-to-3D Projection:** Pedestals extrude top-down `box_2d` regions from single-view photos; true Z-height of physical components is approximated by hazard/metal/reusable tier.
-- **Offline Resilience:** Sample boards and Maps fallback links intentionally operate with zero external API keys so judges never hit quota dead ends.
+* **Interactive 3D Digital Twin (`Three.js` / `React Three Fiber`)** — Projects the PCB image onto a 3D substrate and extrudes clickable pedestals from normalized 2D coordinates (`[ymin, xmin, ymax, xmax]`). Focusing any pedestal smoothly animates the orbital camera to inspect that part.
+* **Exploded CAD View Slider** — Elevates detected component pedestals vertically along the Y-axis (`0% → 100%`) with CAD leader tethers to separate dense surface-mount layouts during inspection.
+* **X-Ray Wireframe Mode & 2D Overlay Toggle** — Switches the substrate into a translucent wireframe shader to highlight trace geometry, or toggles to a precision 2D X-Ray overlay for flat verification.
+* **75-Second Guided Auto-Demo Tour** — Click **Play Demo Tour** in the top bar for a choreographed 6-scene walkthrough with lower-third captions and optional browser Web Speech narration.
+* **Safety-First Teardown & DIY Builder** — Pairs hazard callouts (corrosive residue, high-voltage discharge) with step-by-step extraction checklists and practical DIY project ideas built from the board's salvaged parts.
+* **Salvage Bin, CSV Manifest & Printable QR Stickers** — Saves harvested parts to a persistent session inventory (`localStorage`), exports `.csv` manifests, and generates scannable QR labels (`qrcode.react`) for university labs and repair benches.
+* **Repair Shop & E-Waste Drop-Off Locator** — Queries `/api/places` with Google Maps grounding (plus resilient offline fallback) to surface nearby electronics repair shops and certified e-waste collection centers.
 
 ---
 
-## ⚠️ Educational & Hardware Safety Disclaimer
+## 🏗️ System Architecture
 
-> **Educational & Triage Purposes Only:** ReCircuit 3D provides AI-assisted component identification, salvage suggestions, and safety checklists for **educational, maker, and preliminary e-waste triage purposes only**. It is **not** a substitute for certified electrical testing, proper Personal Protective Equipment (PPE), insulated tools, multimeter voltage verification (especially on >50V / 400V power-supply capacitors and lithium batteries), fume extraction, or licensed municipal hazardous-waste disposal regulations. Always verify zero stored voltage before touching or desoldering any circuit board.
-
----
-
-## 📚 Data Sources & AI Disclosures
-
-- **E-Waste Statistics:** Global e-waste volume (~62 million metric tons/year, <25% formal recycling rate) referenced from the *UN / UNITAR Global E-Waste Monitor 2024*.
-- **AI Vision & Maps Models:** Powered by Google `@google/genai` SDK (`gemini-3.8-flash`) using Structured Outputs (`responseSchema`) and Grounding with Google Maps (`googleMaps` tool).
-- **Pre-Calibrated Sample Assets:** High-resolution studio top-down sample PCB boards stored under [`public/samples/`](public/samples/) (`wifi-router-pcb.jpg`, `laptop-psu-pcb.jpg`, `microcontroller-sensor-pcb.jpg`).
-
----
-
-## ♿ Accessibility & Keyboard Notes
-
-- **Semantic Structure & Alt Text:** All sample thumbnails, X-Ray overlays, and component cards include descriptive `alt` text and ARIA labels (`aria-label` on modal close, drawer collapse, and 2D bounding-box controls).
-- **Keyboard Navigation:** Interactive component cards use `role="button"` and `tabIndex={0}` with `Enter` / `Space` activation (avoiding nested `<button>` elements), and the dropzone supports keyboard upload activation.
-- **Responsive Viewports (`< 1024px`):** Sidebars auto-collapse on mobile and tablet screens behind high-contrast toggle pills so the 3D stage stays unobstructed.
-- **Voiceover Captions:** The **Play Demo Tour** pairs live visual lower-third captions with optional `window.speechSynthesis` narration and an instant mute toggle.
-
----
-
-## ♻️ Waste Reduction Impact
-
-| Metric Tracked (`localStorage`) | Purpose |
-| :--- | :--- |
-| `totalGramsDiverted` | Cumulative grams of electronics triaged away from landfill shredding. |
-| `reusablePartsSaved` | Functional ICs, memory chips, connectors, and regulators flagged for reuse. |
-| `hazardsIsolated` | High-voltage capacitors, vented cells, and corroded batteries flagged prior to teardown. |
-| `metalPartsRecovered` | Aluminum heatsinks, RF shields, copper inductors, and gold-plated headers sorted for metal recovery. |
-
----
-
-## 🏗 Architecture
+```mermaid
+flowchart LR
+    A["PCB Photo / 1-Click Sample"] --> B["Next.js App Router UI"]
+    B -->|"Image + Optional Header Key"| C["/api/analyze"]
+    B -->|"City / Geolocation"| D["/api/places"]
+    C -->|"@google/genai Structured Outputs"| E["Normalized JSON Schema: box_2d · category · mass · safety"]
+    D -->|"Google Maps Grounding + Fallback"| F["Verified Repair & E-Waste Centers"]
+    E --> G["React Three Fiber 3D Stage: Extruded Pedestals · Exploded CAD · X-Ray"]
+    E --> H["Salvage Bin · CSV Export · QR Labels"]
+```
 
 ```text
 ├── public/samples/                # 3 calibrated top-down PCB images (~2.5 MB total)
@@ -156,6 +126,31 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 │   └── types/salvage.ts           # Shared TypeScript interfaces
 └── tests/salvage.test.mjs         # Deterministic unit tests (node --test)
 ```
+
+---
+
+## ♻️ Waste Reduction Impact
+
+| Metric Tracked (`localStorage`) | Purpose |
+| :--- | :--- |
+| `totalGramsDiverted` | Cumulative grams of electronics triaged away from landfill shredding. |
+| `reusablePartsSaved` | Functional ICs, memory chips, connectors, and regulators flagged for reuse. |
+| `hazardsIsolated` | High-voltage capacitors, vented cells, and corroded batteries flagged prior to teardown. |
+| `metalPartsRecovered` | Aluminum heatsinks, RF shields, copper inductors, and gold-plated headers sorted for metal recovery. |
+
+---
+
+## ⚠️ Educational & Hardware Safety Disclaimer
+
+> **Educational & Triage Purposes Only:** ReCircuit 3D provides AI-assisted component identification, salvage suggestions, and safety checklists for **educational, maker, and preliminary e-waste triage purposes only**. It is **not** a substitute for certified electrical testing, proper Personal Protective Equipment (PPE), insulated tools, multimeter voltage verification (especially on >50V / 400V power-supply capacitors and lithium batteries), fume extraction, or licensed municipal hazardous-waste disposal regulations. Always verify zero stored voltage before touching or desoldering any circuit board.
+
+---
+
+## 📚 Data Sources, AI Disclosures & Accessibility
+
+* **E-Waste Statistics:** Global e-waste volume (~62 million metric tons/year, <25% formal recycling rate) referenced from the *UN / UNITAR Global E-Waste Monitor 2024*.
+* **AI Models:** Powered by Google `@google/genai` (`gemini-3.8-flash`) Structured Outputs and Grounding with Google Maps (`googleMaps` tool).
+* **Accessibility:** Sample thumbnails and overlays include descriptive `alt` text and ARIA labels; interactive cards use `role="button"` + `tabIndex={0}` with `Enter`/`Space` activation; sidebars auto-collapse on `< 1024px` viewports; and the Guided Demo Tour pairs visual captions with optional `window.speechSynthesis` narration.
 
 ---
 
